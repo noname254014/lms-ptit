@@ -79,12 +79,16 @@
 - Concepts: per-concept aggregate (learners/evidence/avgMastery) + per-question correctRate.
 - Client: `ClassroomAnalyticsPage` (`/instructor/classrooms/:id/analytics`) — stat cards, bảng concepts, learner drilldown panel; nút "Phân tích" trên `ClassroomDetailPage`; service fns trong `classroom.service.js`; route const `instructorClassroomAnalytics`.
 
-### Chưa làm (Math.md §12 phases 6 + backlog)
+### Đã làm thêm (backlog cleanup)
+
+- `POST /api/courses/:id/youtube/sync` (`syncYouTubeContent`): re-resolve playlist/video server-side, refresh title/duration/playlistItemId + bump `sourceRevision` chỉ khi đổi, `appendNew`+`sectionId` để thêm video mới, không xóa lesson đã rời playlist (chỉ báo `missingFromPlaylist`). Fix bug validator: `sectionId` giờ validate từ body (trước `param()` sai nguồn).
+- Modal "Nhập YouTube": nút "Đồng bộ playlist" khi preview là playlist; badge YouTube (icon MonitorPlay) trong `CurriculumTree` + `LessonPreview` khi `videoProvider==='youtube'`.
+- `utils/dailyAggregate.js`: `recordSessionAggregate` (gọi khi session end explicit/timeout) + `recordQuizStart/FinishAggregate` — incremental upsert vào `LearnerDailyAggregate`. `distinctLessons`/`scrollMaxPct` vẫn do rebuild/on-read.
+
+### Chưa làm (Math.md §12)
 
 - Phase 6: model-based analysis (research stage — optional).
-- Playlist sync/re-sync (`sourceRevision` đã có field sẵn để dùng).
-- `LearnerDailyAggregate` chưa có job ghi (model sẵn, aggregate on-read hiện tại).
-- Frontend: hiển thị badge nguồn YouTube trong LessonPreview/CurriculumTree (chưa có — hiện chỉ dựa vào videoUrl).
+- Rebuild job đầy đủ cho `LearnerDailyAggregate` (distinctLessons, scrollMaxPct, dataQualityFlags).
 - Playlist sync/re-sync (`sourceRevision` đã có field sẵn để dùng).
 - Frontend: hiển thị badge nguồn YouTube trong LessonPreview/CurriculumTree (chưa có — hiện chỉ dựa vào videoUrl).
 
