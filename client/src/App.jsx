@@ -60,9 +60,6 @@ const BecomeInstructorPage = lazy(() =>
 const PublicProfilePage = lazy(() =>
   import('./pages/public/PublicProfilePage.jsx'),
 );
-const AboutPage = lazy(() => import('./pages/public/AboutPage.jsx'));
-const TermsPage = lazy(() => import('./pages/public/TermsPage.jsx'));
-const PrivacyPolicyPage = lazy(() => import('./pages/public/PrivacyPage.jsx'));
 const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage.jsx'));
 
 // Auth
@@ -165,9 +162,6 @@ export default function App() {
         <Route path="courses/:slug" element={<CourseDetailPage />} />
         <Route path="teach" element={<BecomeInstructorPage />} />
         <Route path="u/:userId" element={<PublicProfilePage />} />
-        <Route path="about" element={<AboutPage />} />
-        <Route path="terms" element={<TermsPage />} />
-        <Route path="privacy" element={<PrivacyPolicyPage />} />
 
         <Route element={<GuestOnlyRoute />}>
           <Route path="login" element={<LoginPage />} />

@@ -317,12 +317,6 @@ export const renderWelcomePage = ({ version, env }) => `<!doctype html>
       <span>OpenAPI · <strong>3.0</strong></span>
     </div>
 
-    <footer class="sign">
-      Created by
-      <a href="https://serkanbayraktar.com/" target="_blank" rel="noopener noreferrer">Serkanby</a>
-      |
-      <a href="https://github.com/Serkanbyx" target="_blank" rel="noopener noreferrer">Github</a>
-    </footer>
   </main>
 </body>
 </html>`;

@@ -32,7 +32,6 @@ import { OnboardingModal } from '../../components/onboarding/index.js';
 import {
   Alert,
   Button,
-  Checkbox,
   FormField,
   Icon,
   IconButton,
@@ -67,7 +66,7 @@ const scorePassword = (value) => {
   return { score: 3, label: 'Mạnh', tone: 'success' };
 };
 
-const validate = ({ name, email, password, confirmPassword }, { acceptedTerms }) => {
+const validate = ({ name, email, password, confirmPassword }) => {
   const errors = {};
   if (!name.trim()) errors.name = 'Vui lòng nhập họ tên.';
   else if (name.trim().length < 2) errors.name = 'Họ tên quá ngắn.';
@@ -84,8 +83,6 @@ const validate = ({ name, email, password, confirmPassword }, { acceptedTerms })
 
   if (!confirmPassword) errors.confirmPassword = 'Vui lòng xác nhận mật khẩu.';
   else if (confirmPassword !== password) errors.confirmPassword = 'Mật khẩu không khớp.';
-
-  if (!acceptedTerms) errors.terms = 'Bạn phải đồng ý với Điều khoản để tiếp tục.';
 
   return errors;
 };
@@ -148,7 +145,6 @@ export default function RegisterPage() {
   });
   const [touched, setTouched] = useState({});
   const [errors, setErrors] = useState({});
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [capsOn, setCapsOn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -189,45 +185,36 @@ export default function RegisterPage() {
     const next = { ...values, [field]: event.target.value };
     setValues(next);
     if (touched[field]) {
-      setErrors(validate(next, { acceptedTerms }));
+      setErrors(validate(next));
     }
   };
 
   const handleBlur = (field) => () => {
     setTouched((prev) => ({ ...prev, [field]: true }));
-    setErrors(validate(values, { acceptedTerms }));
+    setErrors(validate(values));
   };
 
   const handlePasswordKey = (event) => {
     setCapsOn(event.getModifierState?.('CapsLock') === true);
   };
 
-  const handleTermsChange = (event) => {
-    const next = event.target.checked;
-    setAcceptedTerms(next);
-    if (touched.terms) {
-      setErrors(validate(values, { acceptedTerms: next }));
-    }
-  };
-
   const handleSubmit = async (event) => {
     event.preventDefault();
-    const nextErrors = validate(values, { acceptedTerms });
+    const nextErrors = validate(values);
     setErrors(nextErrors);
     setTouched({
       name: true,
       email: true,
       password: true,
       confirmPassword: true,
-      terms: true,
     });
     if (Object.keys(nextErrors).length > 0) {
       // Move keyboard focus AND viewport to the first invalid field so
       // sighted users see the inline error immediately and assistive
       // tech reads it via the now-focused input's `aria-invalid` /
       // `aria-describedby`. Without this, the browser's auto-scroll
-      // sometimes lands on the last error (terms checkbox at the
-      // bottom) and the "Full name" message goes unnoticed at the top.
+      // sometimes scrolls past the first error and the "Full name"
+      // message goes unnoticed at the top.
       const fieldOrder = ['name', 'email', 'password', 'confirmPassword'];
       const firstInvalid = fieldOrder.find((field) => nextErrors[field]);
       if (firstInvalid === 'name') {
@@ -399,48 +386,6 @@ export default function RegisterPage() {
             />
           )}
         </FormField>
-
-        {/* The Checkbox renders its own wrapping <label>, so we keep the
-            terms copy outside it and use a real <label htmlFor> on the
-            "I agree" prefix. That avoids nesting the policy <a> tags
-            inside an interactive label. */}
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-start gap-2.5">
-            <Checkbox
-              id="auth-terms"
-              checked={acceptedTerms}
-              onChange={handleTermsChange}
-            />
-            <p className="text-sm text-text leading-snug">
-              <label htmlFor="auth-terms" className="cursor-pointer">
-                Tôi đồng ý với{' '}
-              </label>
-              <Link
-                to={ROUTES.terms}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-primary hover:underline underline-offset-4"
-              >
-                Điều khoản dịch vụ
-              </Link>{' '}
-              và{' '}
-              <Link
-                to={ROUTES.privacy}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-primary hover:underline underline-offset-4"
-              >
-                Chính sách quyền riêng tư
-              </Link>
-              .
-            </p>
-          </div>
-          {touched.terms && errors.terms && (
-            <p className="text-xs text-danger ml-7" role="alert">
-              {errors.terms}
-            </p>
-          )}
-        </div>
 
         <Button
           type="submit"

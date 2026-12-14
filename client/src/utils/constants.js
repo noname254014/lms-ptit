@@ -163,8 +163,5 @@ export const ROUTES = Object.freeze({
   adminUsers: '/admin/users',
   adminCourses: '/admin/courses',
   adminPending: '/admin/pending',
-  about: '/about',
-  terms: '/terms',
-  privacy: '/privacy',
   styleGuide: '/styleguide',
 });

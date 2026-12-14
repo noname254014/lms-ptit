@@ -101,7 +101,6 @@ const swaggerDefinition = {
     version: pkg.version,
     description:
       'Production-grade Learning Management System REST API — authentication, courses, sections, lessons, quizzes, enrollments, progress tracking, uploads, and admin moderation.',
-    contact: { name: 'Serkanby', url: 'https://serkanbayraktar.com/' },
     license: { name: 'MIT', url: 'https://opensource.org/licenses/MIT' },
   },
   servers: [

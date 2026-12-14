@@ -20,7 +20,7 @@ const BENEFITS = [
   'Tiếp cận cộng đồng người học có động lực trên toàn thế giới.',
   'Công cụ tích hợp để xây dựng chương trình học, video và bài kiểm tra.',
   'Chia sẻ doanh thu minh bạch với khoản thanh toán hằng tháng.',
-  'Được hỗ trợ bởi đội ngũ đồng hành cùng giảng viên.',
+  'Được hỗ trợ trong suốt quá trình giảng dạy.',
 ];
 
 export function InstructorCTA() {

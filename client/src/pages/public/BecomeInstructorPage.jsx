@@ -37,7 +37,7 @@ const VALUE_PROPS = [
   {
     icon: 'LifeBuoy',
     title: 'Hỗ trợ biên tập trước khi xuất bản',
-    body: 'Mỗi khóa học đều được đội ngũ học tập xem xét và góp ý — từ đề cương, thời lượng bài học đến bước kiểm tra chất lượng cuối cùng trước khi xuất bản.',
+    body: 'Mỗi khóa học đều được xem xét trước khi xuất bản — từ đề cương, thời lượng bài học đến bước kiểm tra cuối cùng.',
   },
 ];
 
@@ -319,16 +319,7 @@ export default function BecomeInstructorPage() {
                   {ctaLabel}
                 </Button>
               </Link>
-              <a href="mailto:hello@lumen.lms?subject=Instructor%20application">
-                <Button
-                  size="lg"
-                  variant="ghost"
-                  className="text-white hover:bg-white/10"
-                  leftIcon={<Icon name="Mail" size={18} />}
-                >
-                  Gửi email cho đội ngũ
-                </Button>
-              </a>
+              <p className="text-sm text-text-muted self-center">Liên hệ quản trị viên để đăng ký giảng viên.</p>
             </div>
           </div>
         </section>
