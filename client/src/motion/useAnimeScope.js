@@ -30,7 +30,8 @@ export function useAnimeScope(setup, deps = []) {
 
   useEffect(() => {
     if (!motionEnabled || !rootRef.current) return undefined;
-    const scope = createScope({ root: rootRef.current }).add(() => setupRef.current(scope));
+    const scope = createScope({ root: rootRef.current });
+    scope.add(() => setupRef.current(scope));
     return () => scope.revert();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [motionEnabled, ...deps]);
