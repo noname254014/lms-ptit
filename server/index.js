@@ -189,14 +189,24 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+// 14a0) SPA bundle location — when `client/dist` exists (production
+//       Docker image), this process serves the React app and `/` must
+//       return index.html, not the API welcome page.
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.resolve(__dirname, '../client/dist');
+const spaEnabled = fs.existsSync(path.join(clientDist, 'index.html'));
+
 // 14a) Public welcome page — a single self-contained HTML doc served at the
 //      root so a human hitting the bare API URL gets a friendly landing page
 //      with quick links to the docs and health probe instead of a 404.
-app.get('/', (_req, res) => {
-  res
-    .type('html')
-    .send(renderWelcomePage({ version: pkgVersion, env: env.NODE_ENV }));
-});
+//      Skipped entirely when the SPA is being served (single-service deploy).
+if (!spaEnabled) {
+  app.get('/', (_req, res) => {
+    res
+      .type('html')
+      .send(renderWelcomePage({ version: pkgVersion, env: env.NODE_ENV }));
+  });
+}
 
 // 14b) OpenAPI / Swagger reference.
 //      - `/api-docs.json` exposes the raw spec for tooling (Postman import,
@@ -254,9 +264,7 @@ app.use('/api/admin', adminRoutes);
 //      `client/dist/index.html` exists (i.e. inside the production
 //      image); local dev keeps using the Vite dev server. API routes
 //      are all mounted above, so they always win over static files.
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const clientDist = path.resolve(__dirname, '../client/dist');
-if (fs.existsSync(path.join(clientDist, 'index.html'))) {
+if (spaEnabled) {
   app.use(
     express.static(clientDist, {
       maxAge: '7d',
