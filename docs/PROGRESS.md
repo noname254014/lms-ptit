@@ -88,7 +88,13 @@
 ### Chưa làm (Math.md §12)
 
 - Phase 6: model-based analysis (research stage — optional).
-- Rebuild job đầy đủ cho `LearnerDailyAggregate` (distinctLessons, scrollMaxPct, dataQualityFlags).
+- `utils/dailyAggregate.js` + `scripts/rebuildAggregates.js` + `npm run rebuild:aggregates [classroomId]`: rebuild toàn bộ `LearnerDailyAggregate` từ LearningSession/QuizSession/LearningEvent (sessions, active seconds, quiz counts, distinctLessons, videoProgressSamples, scrollMaxPct, visibilityHiddenCount). Idempotent delete+insert theo scope.
+- Fix: analytics learner report match `receivedAt` (trước dùng `occurredAt` không tồn tại → luôn trả rỗng).
+
+### Còn lại
+
+- Phase 6: model-based analysis — spec đánh dấu research-stage/optional (cần dataset đủ lớn, evaluation cohort, calibration); không implement trong codebase, chỉ là hướng nghiên cứu.
+- Export báo cáo cho giáo viên với field allowlist (privacy-aware) — chưa có, spec §8.1 nhắc optional.
 - Playlist sync/re-sync (`sourceRevision` đã có field sẵn để dùng).
 - Frontend: hiển thị badge nguồn YouTube trong LessonPreview/CurriculumTree (chưa có — hiện chỉ dựa vào videoUrl).
 

@@ -201,7 +201,7 @@ export const getLearnerReport = asyncHandler(async (req, res) => {
           $match: {
             classroomId: cid,
             studentIdentityId: iid,
-            occurredAt: { $gte: since },
+            receivedAt: { $gte: since },
           },
         },
         { $group: { _id: '$eventType', count: { $sum: 1 } } },

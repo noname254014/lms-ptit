@@ -2,7 +2,7 @@
   "name": "lms-server",
   "version": "0.1.0",
   "private": true,
-  "description": "LMS Platform — Express 5 API (auth, courses, lessons, quizzes, enrollments, progress, uploads, admin).",
+  "description": "LMS Platform \u2014 Express 5 API (auth, courses, lessons, quizzes, enrollments, progress, uploads, admin).",
   "author": {
     "name": "Serkanby",
     "url": "https://serkanbayraktar.com/"
@@ -19,7 +19,8 @@
     "seed:demo": "node seeders/seedAdmin.js --demo",
     "cron:cleanup-drafts": "node scripts/cleanupStaleDrafts.js",
     "cron:cleanup-tokens": "node scripts/cleanupExpiredTokens.js",
-    "cron:certificate-reminder": "node scripts/certificateReminder.js"
+    "cron:certificate-reminder": "node scripts/certificateReminder.js",
+    "rebuild:aggregates": "node scripts/rebuildAggregates.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
