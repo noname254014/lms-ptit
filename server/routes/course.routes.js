@@ -69,6 +69,7 @@ import { getCourseProgress } from '../controllers/progress.controller.js';
 import {
   importYouTubeContent,
   previewYouTubeImport,
+  syncYouTubeContent,
 } from '../controllers/youtube.controller.js';
 import { optionalAuth, protect } from '../middleware/auth.middleware.js';
 import { enrollLimiter } from '../middleware/rateLimit.middleware.js';
