@@ -1,0 +1,117 @@
+# =====================================================================
+# Render Blueprint — Lumen LMS (Docker, single service)
+# ---------------------------------------------------------------------
+# Apply: Render Dashboard → New → Blueprint → pick `noname254014/lms-ptit`.
+# Render reads THIS file (repo root) and creates one Docker web service
+# that serves BOTH the Express API (/api/*) and the built React SPA.
+#
+# One-time setup after the first deploy:
+#   1. Environment → fill every `sync: false` value (MONGO_URI, JWT
+#      secrets, Cloudinary, SMTP, ADMIN_*, YOUTUBE_API_KEY).
+#   2. CLIENT_URL / CORS_ORIGINS are pre-filled with the default Render
+#      hostname — change them only if you attach a custom domain.
+#
+# Optional later: re-add the 3 cron jobs (cleanup drafts/tokens,
+# certificate reminders) as Render Cron Jobs running
+# `node scripts/<name>.js` inside this service, or via `render.yaml`
+# `type: cron` entries — kept out here to keep the blueprint minimal.
+# =====================================================================
+version: "1"
+projects:
+- name: Lumen LMS
+  environments:
+  - name: Production
+    services:
+    - type: web
+      name: lms-ptit
+      runtime: docker
+      repo: https://github.com/noname254014/lms-ptit
+      plan: free
+      region: oregon
+      dockerContext: .
+      dockerfilePath: ./Dockerfile
+      autoDeployTrigger: commit
+      healthCheckPath: /api/health
+      envVars:
+      # --- Runtime ---
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+
+      # --- Database (MongoDB Atlas connection string) ---
+      - key: MONGO_URI
+        sync: false
+
+      # --- JWT secrets — generate two long random strings ---
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      - key: REFRESH_COOKIE_NAME
+        value: lms.refresh
+
+      # --- Public URL / CORS — same origin, pre-filled for the default
+      #     Render hostname https://lms-ptit.onrender.com ---
+      - key: CLIENT_URL
+        value: https://lms-ptit.onrender.com
+      - key: CORS_ORIGINS
+        value: https://lms-ptit.onrender.com
+
+      # --- Cloudinary (image/video uploads) ---
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+      # --- SMTP (verification + password-reset emails; optional) ---
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+      # --- Bootstrap admin (seeded on container start) ---
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        value: Platform Admin
+
+      # --- Hashing / lockout / token TTLs ---
+      - key: BCRYPT_ROUNDS
+        value: "12"
+      - key: MAX_LOGIN_ATTEMPTS
+        value: "10"
+      - key: LOCK_DURATION_MIN
+        value: "15"
+      - key: EMAIL_VERIFICATION_TTL_MIN
+        value: "1440"
+      - key: PASSWORD_RESET_TTL_MIN
+        value: "15"
+
+      # --- YouTube Data API v3 (optional — playlist metadata) ---
+      - key: YOUTUBE_API_KEY
+        sync: false
+
+      # --- Feature flags ---
+      - key: FEATURE_CERTIFICATES
+        value: "true"
+      - key: FEATURE_HLS
+        value: "false"
+      - key: FEATURE_BETA_QUIZ_TIMER
+        value: "false"

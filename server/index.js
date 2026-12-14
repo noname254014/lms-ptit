@@ -34,6 +34,9 @@
  */
 
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
@@ -245,6 +248,31 @@ app.use('/api/instructors', instructorRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/admin', adminRoutes);
+
+// 15b) Static SPA hosting — single-service Docker deploy serves the
+//      built React app from this same process. Enabled only when
+//      `client/dist/index.html` exists (i.e. inside the production
+//      image); local dev keeps using the Vite dev server. API routes
+//      are all mounted above, so they always win over static files.
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.resolve(__dirname, '../client/dist');
+if (fs.existsSync(path.join(clientDist, 'index.html'))) {
+  app.use(
+    express.static(clientDist, {
+      maxAge: '7d',
+      index: false,
+      setHeaders(res, filePath) {
+        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    }),
+  );
+  app.get(/^(?!\/api\/|\/api-docs).*/, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
 
 // 16) 404 handler — must come after all real routes.
 app.use(notFound);

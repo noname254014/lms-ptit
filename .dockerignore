@@ -1,0 +1,35 @@
+# VCS / CI
+.git/
+.gitignore
+.github/
+
+# Dependencies — rebuilt inside the image
+**/node_modules/
+
+# Build output — rebuilt inside the image
+client/dist/
+
+# Secrets — NEVER bake env files into the image
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Docs / assets not needed at runtime (kept small for fast builds)
+docs/
+assets/
+*.md
+!README.md
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Tests / coverage
+coverage/
+**/*.test.js
+**/*.spec.js

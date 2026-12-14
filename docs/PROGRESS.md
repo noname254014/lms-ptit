@@ -105,7 +105,16 @@
 - Playlist sync/re-sync (`sourceRevision` đã có field sẵn để dùng).
 - Frontend: hiển thị badge nguồn YouTube trong LessonPreview/CurriculumTree (chưa có — hiện chỉ dựa vào videoUrl).
 
-## Deploy (Render + MongoDB)
+## Deploy (Docker trên Render — single service)
+
+- `Dockerfile` root multi-stage: build client (Vite, `VITE_API_BASE_URL=/api` same-origin) → server runtime (`npm ci --omit=dev`) → copy `client/dist` vào `/app/client/dist`.
+- `server/index.js`: serve `client/dist` static + SPA fallback khi file tồn tại (chỉ trong production image; `/api/*` và `/api-docs` luôn thắng). `server/render.yaml` cũ đã xóa.
+- `render.yaml` ROOT format mới (`projects/environments`, `runtime: docker`, repo `noname254014/lms-ptit`, `dockerContext: .`, `dockerfilePath: ./Dockerfile`). Env vars: MONGO_URI/JWT_*/Cloudinary/SMTP/ADMIN_*/YOUTUBE_API_KEY = `sync:false`; CLIENT_URL/CORS_ORIGINS prefill `https://lms-ptit.onrender.com`.
+- Container CMD: `seedAdmin.js || skip; node index.js` — admin auto-seed khi ADMIN_* có, không crash nếu thiếu.
+- Netlify KHÔNG còn cần — SPA được Express serve cùng domain → không CORS, cookie same-site.
+- Cron jobs (cleanup drafts/tokens, certificate reminder) chưa port sang format mới — chạy tay qua Render Shell hoặc thêm sau.
+
+## Deploy cũ (Netlify + Render riêng) — tham khảo
 
 - Backend: `server/render.yaml` blueprint sẵn có; env vars cần: `MONGO_URI`, `JWT_*`, `CLIENT_URL`, `CLOUDINARY_*`, optional `YOUTUBE_API_KEY`, `REDIS_URL` (hoặc bỏ trống → in-memory limiter), SMTP optional.
 - MongoDB: dùng MongoDB Atlas free tier (khuyến nghị) hoặc MongoDB trên Render.
