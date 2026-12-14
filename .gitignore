@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Builds
+client/dist/
+server/dist/
+*.log
+npm-debug.log*
+
+# Environment / secrets — never commit real env files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Uploads / runtime data
+server/uploads/
+*.pem
+*.key
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Test/coverage
+coverage/
+
+# Python helper scripts used during translation work
+client/src/_tr*.py
+client/src/_translate*.py

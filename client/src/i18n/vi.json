@@ -1,0 +1,67 @@
+{
+  "common": {
+    "loading": "Đang tải…",
+    "error": "Đã xảy ra lỗi",
+    "retry": "Thử lại",
+    "cancel": "Hủy",
+    "save": "Lưu",
+    "delete": "Xóa",
+    "confirm": "Xác nhận",
+    "close": "Đóng",
+    "back": "Quay lại",
+    "next": "Tiếp theo",
+    "previous": "Trước đó",
+    "search": "Tìm kiếm"
+  },
+  "nav": {
+    "courses": "Khóa học",
+    "myLearning": "Việc học của tôi",
+    "teach": "Giảng dạy",
+    "dashboard": "Bảng điều khiển",
+    "settings": "Cài đặt",
+    "logout": "Đăng xuất"
+  },
+  "auth": {
+    "login": "Đăng nhập",
+    "register": "Đăng ký",
+    "forgotPassword": "Quên mật khẩu?",
+    "email": "Email",
+    "password": "Mật khẩu",
+    "name": "Họ và tên",
+    "verifyEmailPending": "Kiểm tra hộp thư đến để xác minh email của bạn."
+  },
+  "catalog": {
+    "title": "Khám phá khóa học",
+    "empty": "Không có khóa học phù hợp với bộ lọc của bạn",
+    "reset": "Xóa bộ lọc",
+    "filterCategory": "Danh mục",
+    "filterLevel": "Trình độ",
+    "filterLanguage": "Ngôn ngữ"
+  },
+  "course": {
+    "enroll": "Đăng ký học",
+    "continueLearning": "Tiếp tục học",
+    "lessonsCount": "{{count}} bài học",
+    "lessonsCount_plural": "{{count}} bài học",
+    "duration": "{{minutes}} phút",
+    "level": {
+      "beginner": "Cơ bản",
+      "intermediate": "Trung cấp",
+      "advanced": "Nâng cao"
+    }
+  },
+  "quiz": {
+    "start": "Bắt đầu bài kiểm tra",
+    "submit": "Nộp bài",
+    "retake": "Làm lại bài kiểm tra",
+    "passed": "Đạt yêu cầu!",
+    "notYet": "Chưa đạt",
+    "timeLeft": "Thời gian còn lại",
+    "tabSwitchWarning": "Phát hiện bạn chuyển tab — bạn có thể cần quay lại bài kiểm tra để lượt làm bài tiếp tục hợp lệ."
+  },
+  "footer": {
+    "about": "Giới thiệu",
+    "terms": "Điều khoản",
+    "privacy": "Quyền riêng tư"
+  }
+}
