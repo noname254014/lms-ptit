@@ -32,6 +32,7 @@ const NAV_ITEMS = [
   { to: ROUTES.adminUsers, label: 'Người dùng', icon: 'Users' },
   { to: ROUTES.adminCourses, label: 'Khóa học', icon: 'BookOpen' },
   { to: ROUTES.adminPending, label: 'Chờ xét duyệt', icon: 'ClipboardCheck' },
+  { to: ROUTES.instructorClassrooms, label: 'Lớp học ASC', icon: 'School' },
 ];
 
 const SidebarLink = ({ to, label, icon, end, onClick }) => (

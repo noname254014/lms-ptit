@@ -95,6 +95,13 @@
 
 - Phase 6: model-based analysis — spec đánh dấu research-stage/optional (cần dataset đủ lớn, evaluation cohort, calibration); không implement trong codebase, chỉ là hướng nghiên cứu.
 - Export báo cáo cho giáo viên với field allowlist (privacy-aware) — chưa có, spec §8.1 nhắc optional.
+
+### Admin toàn quyền (vừa thêm)
+
+- `GET /api/classrooms/mine`: admin (`role==='admin'`) nhận TẤT CẢ classrooms (bỏ filter instructor); instructor vẫn chỉ thấy lớp mình.
+- `AdminLayout` nav thêm mục "Lớp học ASC" → `/instructor/classrooms` (InstructorRoute đã cho phép admin).
+- Admin đã xem được: classrooms + roster identities (`getClassroom` qua `findOwnedClassroomOr404` có nhánh isAdmin), analytics overview/learner/concepts (cùng helper), users/courses moderation (`/api/admin/*`).
+- Tài khoản admin: `npm run seed:admin` với `ADMIN_EMAIL`/`ADMIN_PASSWORD` — đã chạy tự động trong Render `buildCommand`; đổi password sau đó trong Trang cá nhân.
 - Playlist sync/re-sync (`sourceRevision` đã có field sẵn để dùng).
 - Frontend: hiển thị badge nguồn YouTube trong LessonPreview/CurriculumTree (chưa có — hiện chỉ dựa vào videoUrl).
 

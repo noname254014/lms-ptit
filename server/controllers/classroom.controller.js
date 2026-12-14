@@ -94,7 +94,8 @@ export const createClassroom = asyncHandler(async (req, res) => {
 
 /** GET /api/classrooms/mine */
 export const listMyClassrooms = asyncHandler(async (req, res) => {
-  const filter = { instructor: req.user._id };
+  // Admins moderate every classroom; instructors only see their own.
+  const filter = req.user.role === 'admin' ? {} : { instructor: req.user._id };
   if (req.query.status && CLASSROOM_STATUS_VALUES.includes(req.query.status)) {
     filter.status = req.query.status;
   }
