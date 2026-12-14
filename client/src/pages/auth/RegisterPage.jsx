@@ -13,7 +13,6 @@
  *  - Live password-strength meter (weak / fair / strong) computed
  *    client-side from length + character classes — purely UX. The server
  *    still enforces the canonical rules.
- *  - Terms-of-Service checkbox (links open in a new tab) gates submit.
  *  - On success: `register()` already auto-logs the user in (it stores the
  *    JWT in `AuthContext`); we toast, mount the post-register
  *    `OnboardingModal`, and only redirect to `?next=` / `/dashboard`

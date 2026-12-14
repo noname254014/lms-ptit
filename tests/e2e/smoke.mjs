@@ -70,14 +70,14 @@ try {
   record('Register page loads without terms checkbox', !regText.includes('Điều khoản dịch vụ'));
 
   // fill form
-  const nameInput = page.locator('input[name="name"], input#name, input[autocomplete="name"]').first();
+  const nameInput = page.locator('input[autocomplete="name"]').first();
   const emailInput = page.locator('input[type="email"], input[name="email"]').first();
   const passInputs = page.locator('input[type="password"]');
   await nameInput.fill('PW Test Student');
   await emailInput.fill(STUDENT_EMAIL);
   await passInputs.nth(0).fill(STUDENT_PASSWORD);
   await passInputs.nth(1).fill(STUDENT_PASSWORD);
-  await page.locator('button[type="submit"]').first().click();
+  await page.locator('button:has-text("Tạo tài khoản")').click();
   await page.waitForTimeout(4000);
   const afterReg = await page.textContent('body');
   const regOk = !afterReg.includes('đã tồn tại') && !afterReg.includes('already exists');
@@ -85,16 +85,28 @@ try {
   const regApiFail = apiCalls.filter((c) => c.includes('/api/auth/register') && !c.startsWith('2'));
   record('Register API 2xx', regApiFail.length === 0, regApiFail.join('; '));
 
-  // ---------- 3. Login (new student) ----------
-  await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(1500);
-  await page.locator('input[type="email"], input[name="email"]').first().fill(STUDENT_EMAIL);
-  await page.locator('input[type="password"]').first().fill(STUDENT_PASSWORD);
-  await page.locator('button[type="submit"]').first().click();
-  await page.waitForTimeout(4000);
-  const loginApi = apiCalls.filter((c) => c.includes('/api/auth/login'));
+  // ---------- 3. Login (new student, fresh context — register auto-logs in) ----------
+  const ctxStudent = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+  const pStudent = await ctxStudent.newPage();
+  pStudent.setDefaultTimeout(30000);
+  const studentApi = [];
+  pStudent.on('response', (r) => { if (r.url().includes('/api/')) studentApi.push(`${r.status()} ${r.url()}`); });
+  await pStudent.goto(BASE + '/login', { waitUntil: 'domcontentloaded' });
+  await pStudent.waitForTimeout(2500);
+  await pStudent.locator('input[type="email"]').first().fill(STUDENT_EMAIL);
+  await pStudent.locator('input[type="password"]').first().fill(STUDENT_PASSWORD);
+  await pStudent.locator('button:has-text("Đăng nhập")').first().click();
+  await pStudent.waitForTimeout(5000);
+  const loginApi = studentApi.filter((c) => c.includes('/api/auth/login'));
   record('Student login API 2xx', loginApi.some((c) => c.startsWith('2')), loginApi.join('; '));
-  record('Login redirects to app', !page.url().includes('/login'), page.url());
+  record('Login redirects to app', !pStudent.url().includes('/login'), pStudent.url());
+
+  // student dashboard sanity
+  await pStudent.goto(BASE + '/dashboard', { waitUntil: 'domcontentloaded' });
+  await pStudent.waitForTimeout(3000);
+  const dashText = await pStudent.textContent('body');
+  record('Student dashboard loads', dashText.length > 200 && !pStudent.url().includes('/login'), pStudent.url());
+  await ctxStudent.close();
 
   // ---------- 4. Admin login ----------
   if (ADMIN_PASSWORD) {
@@ -107,7 +119,7 @@ try {
     await p2.waitForTimeout(1500);
     await p2.locator('input[type="email"], input[name="email"]').first().fill(ADMIN_EMAIL);
     await p2.locator('input[type="password"]').first().fill(ADMIN_PASSWORD);
-    await p2.locator('button[type="submit"]').first().click();
+    await p2.locator('button:has-text("Đăng nhập")').first().click();
     await p2.waitForTimeout(4000);
     const adminLogin = adminApi.filter((c) => c.includes('/api/auth/login'));
     record('Admin login API 2xx', adminLogin.some((c) => c.startsWith('2')), adminLogin.join('; '));
