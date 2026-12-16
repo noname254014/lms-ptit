@@ -30,6 +30,7 @@ import {
   previewYouTubeImport,
   syncYouTubeContent,
 } from '../../services/course.service.js';
+import { createSection } from '../../services/lesson.service.js';
 
 const formatRuntime = (seconds) => {
   const total = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -47,8 +48,17 @@ export function YouTubeImportModal({ open, courseId, sections, onClose, onImport
   const [preview, setPreview] = useState(null); // { kind, playlistId, items }
   const [selected, setSelected] = useState(() => new Set());
   const [sectionId, setSectionId] = useState('');
+  const [extraSections, setExtraSections] = useState([]);
+  const [creatingSection, setCreatingSection] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // Sections created from inside this modal (empty-course flow) are
+  // merged with the parent's list so the picker works immediately.
+  const allSections = useMemo(
+    () => [...(sections ?? []), ...extraSections],
+    [sections, extraSections],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -56,6 +66,8 @@ export function YouTubeImportModal({ open, courseId, sections, onClose, onImport
     setPreview(null);
     setSelected(new Set());
     setSectionId(sections[0]?._id ?? '');
+    setExtraSections([]);
+    setCreatingSection(false);
     setBusy(false);
     setError('');
   }, [open, sections]);
@@ -94,6 +106,27 @@ export function YouTubeImportModal({ open, courseId, sections, onClose, onImport
       else next.add(videoId);
       return next;
     });
+  };
+
+  const handleCreateSection = async () => {
+    setCreatingSection(true);
+    setError('');
+    try {
+      const res = await createSection(courseId, { title: 'Chương 1' });
+      const created = res?.section ?? res?.data ?? res;
+      if (created?._id) {
+        setExtraSections((prev) => [...prev, { _id: created._id, title: created.title, lessons: [] }]);
+        setSectionId(String(created._id));
+      }
+    } catch (err) {
+      setError(
+        err?.response?.data?.message ??
+          err?.message ??
+          'Không thể tạo chương. Vui lòng thử lại.',
+      );
+    } finally {
+      setCreatingSection(false);
+    }
   };
 
   const handleSync = async () => {
@@ -250,22 +283,37 @@ export function YouTubeImportModal({ open, courseId, sections, onClose, onImport
             <FormField
               label="Chương đích"
               helper={
-                sections.length === 0
-                  ? 'Khóa học chưa có chương nào — hãy tạo chương trước khi nhập.'
+                allSections.length === 0
+                  ? 'Khóa học chưa có chương nào — tạo một chương để chứa các bài học nhập về.'
                   : undefined
               }
             >
               {(props) => (
-                <Select
-                  {...props}
-                  value={sectionId}
-                  onChange={(event) => setSectionId(event.target.value)}
-                  options={sections.map((section) => ({
-                    value: section._id,
-                    label: section.title,
-                  }))}
-                  disabled={sections.length === 0}
-                />
+                <div className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <Select
+                      {...props}
+                      value={sectionId}
+                      onChange={(event) => setSectionId(event.target.value)}
+                      options={allSections.map((section) => ({
+                        value: section._id,
+                        label: section.title,
+                      }))}
+                      disabled={allSections.length === 0}
+                    />
+                  </div>
+                  {allSections.length === 0 && (
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={handleCreateSection}
+                      loading={creatingSection}
+                      leftIcon={!creatingSection && <Icon name="Plus" size={16} />}
+                    >
+                      Tạo chương
+                    </Button>
+                  )}
+                </div>
               )}
             </FormField>
 

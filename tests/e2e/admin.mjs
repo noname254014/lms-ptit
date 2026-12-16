@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 
 const BASE = process.argv[2] || 'https://lms-ptit.onrender.com';
 const CHROME = 'C:/Users/Legion/AppData/Local/ms-playwright/chromium-1259/chrome-win64/chrome.exe';
-const EMAIL = process.env.ADMIN_EMAIL || 'aidolatoi@gmail.com';
+const EMAIL = process.env.ADMIN_EMAIL || 'aidolatoi1234@gmail.com';
 const PASSWORD = process.env.ADMIN_PASSWORD || '20071423Huy!';
 
 const results = [];
