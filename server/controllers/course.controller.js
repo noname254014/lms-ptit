@@ -137,10 +137,15 @@ const cascadeDeleteCourse = async (courseId) => {
     session = await mongoose.startSession();
     await session.withTransaction(() => cleanupOps(session));
   } catch (err) {
-    // Standalone Mongo (no replica set) rejects transactions outright.
-    // Retry without a session — the operations are independent and the
-    // child collections only reference the (now-deleted) course by id.
-    if (err?.code === 20 || /Transaction numbers/i.test(err?.message ?? '')) {
+    // Standalone Mongo and Atlas free tiers (M0/M2/M5 shared) reject
+    // transactions outright — retry without a session. The operations are
+    // independent and the child collections only reference the
+    // (now-deleted) parent by id, so sequential deletes stay consistent.
+    if (
+      err?.code === 20 ||
+      err?.codeName === 'IllegalOperation' ||
+      /transaction numbers|sharded cluster/i.test(err?.message ?? '')
+    ) {
       await cleanupOps(null);
     } else {
       throw err;

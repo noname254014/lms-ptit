@@ -462,7 +462,11 @@ export const deleteUser = asyncHandler(async (req, res) => {
     session = await mongoose.startSession();
     await session.withTransaction(() => runCascade(session));
   } catch (err) {
-    if (err?.code === 20 || /Transaction numbers/i.test(err?.message ?? '')) {
+    if (
+      err?.code === 20 ||
+      err?.codeName === 'IllegalOperation' ||
+      /transaction numbers|sharded cluster/i.test(err?.message ?? '')
+    ) {
       await runCascade(null);
     } else {
       throw err;
@@ -715,7 +719,11 @@ export const forceDeleteCourse = asyncHandler(async (req, res) => {
     session = await mongoose.startSession();
     await session.withTransaction(() => cascadeDeleteCourse(course._id, session));
   } catch (err) {
-    if (err?.code === 20 || /Transaction numbers/i.test(err?.message ?? '')) {
+    if (
+      err?.code === 20 ||
+      err?.codeName === 'IllegalOperation' ||
+      /transaction numbers|sharded cluster/i.test(err?.message ?? '')
+    ) {
       await cascadeDeleteCourse(course._id, null);
     } else {
       throw err;

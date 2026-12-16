@@ -33,7 +33,7 @@ if (!token) { console.log('Cannot continue without token'); process.exit(1); }
 
 // ---------- API: reuse existing demo course if present ----------
 const mineRes = await api(token, 'GET', '/courses/mine');
-const mineList = mineRes.json?.data ?? mineRes.json?.courses ?? [];
+const mineList = mineRes.json?.data ?? mineRes.json?.courses ?? mineRes.json?.items ?? [];
 let course = Array.isArray(mineList) ? mineList.find((c) => String(c.title).includes('CS336')) : null;
 let courseId = course?._id;
 if (!courseId) {

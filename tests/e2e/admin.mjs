@@ -81,7 +81,7 @@ try {
     const res = await fetch('/api/courses/mine', { headers: t ? { Authorization: 'Bearer ' + t } : {} });
     return res.json();
   });
-  const courses = mine?.data ?? mine?.courses ?? [];
+  const courses = mine?.data ?? mine?.courses ?? mine?.items ?? [];
   record('API /courses/mine returns data', Array.isArray(courses), JSON.stringify(courses).slice(0, 120));
 
   if (courses.length > 0) {
