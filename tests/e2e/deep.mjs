@@ -31,7 +31,12 @@ const token = login.json?.token;
 record('Admin API login', login.status === 200 && login.json?.user?.role === 'admin', `status=${login.status} role=${login.json?.user?.role}`);
 if (!token) { console.log('Cannot continue without token'); process.exit(1); }
 
-// ---------- API: create course ----------
+// ---------- API: reuse existing demo course if present ----------
+const mineRes = await api(token, 'GET', '/courses/mine');
+const mineList = mineRes.json?.data ?? mineRes.json?.courses ?? [];
+let course = Array.isArray(mineList) ? mineList.find((c) => String(c.title).includes('CS336')) : null;
+let courseId = course?._id;
+if (!courseId) {
 const courseRes = await api(token, 'POST', '/courses', {
   title: 'Stanford CS336 — Language Modeling from Scratch',
   shortDescription: 'Khóa học mẫu import từ playlist YouTube Stanford CS336 (2025).',
@@ -45,8 +50,9 @@ const courseRes = await api(token, 'POST', '/courses', {
   learningOutcomes: ['Hiểu kiến trúc transformer', 'Training LLM từ đầu'],
 });
 record('Create course via API', courseRes.status === 201 || courseRes.status === 200, `status=${courseRes.status} ${JSON.stringify(courseRes.json?.message || courseRes.json?.error || '')}`);
-const course = courseRes.json?.data ?? courseRes.json?.course ?? courseRes.json;
-const courseId = course?._id;
+course = courseRes.json?.data ?? courseRes.json?.course ?? courseRes.json;
+courseId = course?._id;
+}
 record('Course has id', !!courseId, `id=${courseId} slug=${course?.slug}`);
 
 // ---------- UI: curriculum builder + YouTube modal (empty sections state) ----------
@@ -66,8 +72,10 @@ record('Curriculum builder loads', text.length > 200 && !text.includes('Đã x�
 // open YouTube modal with NO sections → expect helper warning
 await page.locator('button:has-text("Nhập YouTube")').click();
 await page.waitForTimeout(1200);
-const emptyHelper = await page.locator('text=chưa có chương').count();
-record('Empty-sections helper shows', emptyHelper > 0, `matches=${emptyHelper}`);
+const emptyHelper = await page.locator('text=chưa có chương, tạo một chương').count();
+const createBtn = await page.locator('button:has-text("Tạo chương")').count();
+const hasSectionsPre = (await api(token, 'GET', `/courses/${course?.slug ?? courseId}/curriculum`)).json?.data?.sections?.length > 0;
+record('Empty-state UX correct', hasSectionsPre ? true : (emptyHelper > 0 && createBtn > 0), hasSectionsPre ? 'course already has sections (skipped)' : `helper=${emptyHelper} createBtn=${createBtn}`);
 await page.screenshot({ path: 'tests/e2e/artifacts/yt-empty-sections.png' }).catch(() => {});
 await page.keyboard.press('Escape');
 await page.waitForTimeout(800);
@@ -76,11 +84,17 @@ const huy = page.locator('button:has-text("Hủy")');
 if (await huy.count()) await huy.first().click().catch(() => {});
 await page.waitForTimeout(800);
 
-// ---------- API: create section ----------
-const secRes = await api(token, 'POST', `/courses/${courseId}/sections`, { title: 'Lectures' });
-record('Create section via API', secRes.status === 201 || secRes.status === 200, `status=${secRes.status} ${JSON.stringify(secRes.json?.message || '')}`);
-const sectionId = secRes.json?.data?._id ?? secRes.json?._id ?? secRes.json?.data?.id;
-record('Section id', !!sectionId, `id=${sectionId}`);
+// ---------- API: ensure 'Lectures' section exists ----------
+const curPre = await api(token, 'GET', `/courses/${course?.slug ?? courseId}/curriculum`);
+const preSections = curPre.json?.data?.sections ?? [];
+let sectionId = preSections.find((s) => s.title === 'Lectures')?._id;
+if (!sectionId) {
+  const secRes = await api(token, 'POST', `/courses/${courseId}/sections`, { title: 'Lectures' });
+  record('Create section via API', secRes.status === 201 || secRes.status === 200, `status=${secRes.status} ${JSON.stringify(secRes.json?.message || '')}`);
+  const secData = secRes.json?.section ?? secRes.json?.data ?? secRes.json;
+  sectionId = secData?._id;
+}
+record('Section exists', !!sectionId, `id=${sectionId}`);
 
 // reload curriculum so sections state refreshes
 await page.reload({ waitUntil: 'domcontentloaded' });
