@@ -293,7 +293,7 @@ export const endSession = asyncHandler(async (req, res) => {
 /* ------------------------------------------------------------------ */
 
 const LESSON_OUTLINE_FIELDS =
-  'title type videoUrl youtubeVideoId videoProvider duration order isFreePreview content';
+  'title type videoUrl youtubeVideoId videoProvider duration order isFreePreview content sectionId';
 
 /**
  * GET /api/learning/context — classroom + course outline for the ASC
@@ -377,6 +377,18 @@ export const getAscLesson = asyncHandler(async (req, res) => {
   const lesson = await Lesson.findById(req.params.lessonId).lean();
   if (!lesson || !lesson.courseId?.equals(classroom.courseId)) {
     throw ApiError.notFound('Lesson not found.');
+  }
+  // Same visibility rule as getLearningContext — learners must not pull
+  // lesson content for unpublished courses through the direct endpoint.
+  const course = await Course.findById(classroom.courseId)
+    .select('status instructor')
+    .lean();
+  const isOwnerPreview =
+    course &&
+    classroom.instructor &&
+    course.instructor?.equals(classroom.instructor);
+  if (!course || (course.status !== 'published' && !isOwnerPreview)) {
+    throw ApiError.notFound('Course is not available.');
   }
   const [section, quiz] = await Promise.all([
     Section.findById(lesson.sectionId).select('title order').lean(),
