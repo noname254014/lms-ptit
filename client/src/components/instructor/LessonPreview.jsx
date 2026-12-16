@@ -63,23 +63,38 @@ function VideoStage({ lesson, course }) {
   }
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-lg">
-      <Suspense
-        fallback={
-          <div className="absolute inset-0 flex items-center justify-center">
-            <Spinner label="Đang tải trình phát…" />
-          </div>
-        }
-      >
-        <ReactPlayer
-          src={lesson.videoUrl}
-          controls
-          width="100%"
-          height="100%"
-          poster={course?.thumbnail?.url ?? course?.thumbnail}
-          style={{ position: 'absolute', inset: 0 }}
-        />
-      </Suspense>
+    <div>
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-lg">
+        <Suspense
+          fallback={
+            <div className="absolute inset-0 flex items-center justify-center">
+              <Spinner label="Đang tải trình phát…" />
+            </div>
+          }
+        >
+          <ReactPlayer
+            src={lesson.videoUrl}
+            controls
+            width="100%"
+            height="100%"
+            poster={course?.thumbnail?.url ?? course?.thumbnail}
+            style={{ position: 'absolute', inset: 0 }}
+          />
+        </Suspense>
+      </div>
+      {lesson.videoProvider === 'youtube' && (
+        <p className="mt-2 text-xs text-text-muted">
+          Video không phát được do chủ sở hữu tắt nhúng?{' '}
+          <a
+            href={lesson.videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-primary hover:underline"
+          >
+            Mở trên YouTube ↗
+          </a>
+        </p>
+      )}
     </div>
   );
 }

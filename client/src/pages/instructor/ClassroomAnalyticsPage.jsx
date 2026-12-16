@@ -13,6 +13,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Icon,
   Skeleton,
   Stat,
 } from '../../components/ui/index.js';
@@ -30,6 +31,20 @@ const SUPPORT_LABEL = {
   insufficient_evidence: { label: 'Thiếu dữ liệu', variant: 'warning' },
   support_suggested: { label: 'Gợi ý hỗ trợ', variant: 'warning' },
   review_data_quality: { label: 'Kiểm tra dữ liệu', variant: 'danger' },
+};
+
+const downloadJson = (filename, payload) => {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 };
 
 const fmtSeconds = (s) => {
@@ -129,6 +144,29 @@ export default function ClassroomAnalyticsPage() {
             điểm.
           </p>
         </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          leftIcon={<Icon name="Download" size={16} />}
+          onClick={() =>
+            downloadJson(
+              `classroom-analytics-${classroom?.title?.replace(/\s+/g, '-').toLowerCase() ?? id}.json`,
+              {
+                classroom: classroom?.title,
+                exportedAt: new Date().toISOString(),
+                overview: o,
+                concepts,
+                learners,
+                selectedLearnerReport:
+                  selected && !selected.loading && !selected.error
+                    ? selected
+                    : null,
+              },
+            )
+          }
+        >
+          Tải JSON
+        </Button>
       </div>
 
       {/* Overview stats */}

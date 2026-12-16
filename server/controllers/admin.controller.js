@@ -36,10 +36,16 @@
 
 import mongoose from 'mongoose';
 
+import { env } from '../config/env.js';
+import { Classroom } from '../models/Classroom.model.js';
 import { Course } from '../models/Course.model.js';
 import { Enrollment } from '../models/Enrollment.model.js';
+import { LearnerDailyAggregate } from '../models/LearnerDailyAggregate.model.js';
+import { LearningSession } from '../models/LearningSession.model.js';
+import { StudentIdentity } from '../models/StudentIdentity.model.js';
 import { Lesson } from '../models/Lesson.model.js';
 import { Quiz } from '../models/Quiz.model.js';
+import { QuizSession } from '../models/QuizSession.model.js';
 import { QuizAttempt } from '../models/QuizAttempt.model.js';
 import { Section } from '../models/Section.model.js';
 import { User } from '../models/User.model.js';
@@ -302,6 +308,23 @@ export const getUserById = asyncHandler(async (req, res) => {
  * The new role is the only mutable field on this endpoint; everything
  * else on the body is ignored.
  */
+/**
+ * The bootstrap admin (env.ADMIN_EMAIL) owns the deployment — demoting,
+ * disabling or deleting it would lock everyone out. Other admins may
+ * still manage every account except this one.
+ */
+const isBootstrapAdmin = (user) =>
+  Boolean(env.ADMIN_EMAIL) &&
+  user.email?.toLowerCase() === env.ADMIN_EMAIL.toLowerCase();
+
+const assertNotBootstrapAdmin = (target) => {
+  if (isBootstrapAdmin(target)) {
+    throw ApiError.forbidden(
+      'The bootstrap admin account cannot be modified.',
+    );
+  }
+};
+
 export const updateUserRole = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { role } = req.body;
@@ -312,6 +335,7 @@ export const updateUserRole = asyncHandler(async (req, res) => {
 
   const target = await User.findById(id);
   if (!target) throw ApiError.notFound('User not found.');
+  assertNotBootstrapAdmin(target);
 
   if (target.role === role) {
     return res.json({ success: true, user: target.toSafeJSON() });
@@ -354,6 +378,7 @@ export const toggleUserActive = asyncHandler(async (req, res) => {
 
   const target = await User.findById(id);
   if (!target) throw ApiError.notFound('User not found.');
+  assertNotBootstrapAdmin(target);
 
   if (target.role === 'admin' && isActive === false && target.isActive === true) {
     const remaining = await countOtherActiveAdmins(target._id);
@@ -408,6 +433,7 @@ export const deleteUser = asyncHandler(async (req, res) => {
 
   const target = await User.findById(id);
   if (!target) throw ApiError.notFound('User not found.');
+  assertNotBootstrapAdmin(target);
 
   if (target.role === 'admin') {
     const remaining = await countOtherActiveAdmins(target._id);
@@ -735,8 +761,153 @@ export const forceDeleteCourse = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Course deleted successfully.' });
 });
 
+
+/**
+ * GET /api/admin/analytics
+ *
+ * Platform-wide analytics snapshot for the admin dashboard: user growth,
+ * classroom/ASC engagement, learning-time estimates and quiz throughput.
+ * Numbers come straight from the aggregate collections so the payload is
+ * cheap even on the free Atlas tier. Suitable for JSON export — the
+ * client can download this payload verbatim.
+ */
+export const getAdminAnalytics = asyncHandler(async (_req, res) => {
+  const now = Date.now();
+  const daysAgo = (n) => new Date(now - n * 24 * 60 * 60 * 1000);
+  const dayStr = (d) => d.toISOString().slice(0, 10);
+  const since14 = dayStr(daysAgo(13));
+
+  const [
+    usersByRole,
+    newUsers7d,
+    newUsers30d,
+    classroomsTotal,
+    classroomsByStatus,
+    identitiesTotal,
+    identitiesByStatus,
+    sessionsTotal,
+    sessionsActive,
+    sessionTimeAgg,
+    quizSessionsByStatus,
+    topClassrooms,
+    daily,
+  ] = await Promise.all([
+    User.aggregate([{ $group: { _id: '$role', count: { $sum: 1 } } }]),
+    User.countDocuments({ createdAt: { $gte: daysAgo(7) } }),
+    User.countDocuments({ createdAt: { $gte: daysAgo(30) } }),
+    Classroom.countDocuments({}),
+    Classroom.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+    StudentIdentity.countDocuments({}),
+    StudentIdentity.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+    LearningSession.countDocuments({}),
+    LearningSession.countDocuments({ status: 'active' }),
+    LearningSession.aggregate([
+      {
+        $group: {
+          _id: null,
+          activeSeconds: { $sum: '$activeSecondsEstimate' },
+          heartbeatCount: { $sum: '$heartbeatCount' },
+        },
+      },
+    ]),
+    QuizSession.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+    LearningSession.aggregate([
+      {
+        $group: {
+          _id: '$classroomId',
+          sessions: { $sum: 1 },
+          activeSeconds: { $sum: '$activeSecondsEstimate' },
+          learners: { $addToSet: '$studentIdentityId' },
+        },
+      },
+      { $sort: { activeSeconds: -1 } },
+      { $limit: 10 },
+      {
+        $lookup: {
+          from: 'classrooms',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'classroom',
+        },
+      },
+      { $unwind: { path: '$classroom', preserveNullAndEmptyArrays: true } },
+      {
+        $project: {
+          _id: 0,
+          classroomId: '$_id',
+          title: '$classroom.title',
+          status: '$classroom.status',
+          sessions: 1,
+          activeSeconds: 1,
+          learners: { $size: { $filter: { input: '$learners', cond: { $ne: ['$$this', null] } } } },
+        },
+      },
+    ]),
+    LearnerDailyAggregate.aggregate([
+      { $match: { date: { $gte: since14 } } },
+      {
+        $group: {
+          _id: '$date',
+          sessions: { $sum: '$sessionCount' },
+          activeSeconds: { $sum: '$activeSecondsEstimate' },
+          learners: { $addToSet: '$studentIdentityId' },
+          quizAttempts: { $sum: '$quizAttemptsCompleted' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          date: '$_id',
+          sessions: 1,
+          activeSeconds: 1,
+          learners: { $size: '$learners' },
+          quizAttempts: 1,
+        },
+      },
+      { $sort: { date: 1 } },
+    ]),
+  ]);
+
+  const toMap = (rows) =>
+    Object.fromEntries(rows.map((r) => [r._id ?? 'unknown', r.count]));
+
+  const sessionTime = sessionTimeAgg[0] || { activeSeconds: 0, heartbeatCount: 0 };
+
+  res.json({
+    success: true,
+    data: {
+      generatedAt: new Date().toISOString(),
+      users: {
+        byRole: toMap(usersByRole),
+        newLast7Days: newUsers7d,
+        newLast30Days: newUsers30d,
+      },
+      classrooms: {
+        total: classroomsTotal,
+        byStatus: toMap(classroomsByStatus),
+      },
+      learners: {
+        identitiesTotal,
+        byStatus: toMap(identitiesByStatus),
+      },
+      learning: {
+        sessionsTotal,
+        sessionsActive,
+        activeSecondsTotal: sessionTime.activeSeconds,
+        heartbeatCountTotal: sessionTime.heartbeatCount,
+      },
+      quizzes: {
+        byStatus: toMap(quizSessionsByStatus),
+      },
+      topClassrooms,
+      dailyActivity: daily,
+    },
+  });
+});
+
 export default {
   getDashboardStats,
+  getAdminAnalytics,
   getAllUsers,
   getUserById,
   updateUserRole,

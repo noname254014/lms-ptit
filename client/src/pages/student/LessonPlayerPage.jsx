@@ -565,11 +565,16 @@ function VideoCanvas({
     );
   }
 
+  const isYouTube =
+    lesson.videoProvider === 'youtube' ||
+    /(?:youtube\.com|youtu\.be)/.test(lesson.videoUrl ?? '');
+
   return (
-    <div
-      ref={playerRef}
-      className="relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-lg"
-    >
+    <div>
+      <div
+        ref={playerRef}
+        className="relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-lg"
+      >
       <Suspense
         fallback={
           <div className="absolute inset-0 flex items-center justify-center">
@@ -606,6 +611,20 @@ function VideoCanvas({
             </button>
           </div>
         </div>
+        )}
+      </div>
+      {isYouTube && (
+        <p className="mt-2 text-xs text-text-muted">
+          Video không phát được do chủ sở hữu tắt nhúng?{' '}
+          <a
+            href={lesson.videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-primary hover:underline"
+          >
+            Mở trên YouTube ↗
+          </a>
+        </p>
       )}
     </div>
   );

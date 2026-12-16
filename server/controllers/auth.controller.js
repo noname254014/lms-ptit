@@ -153,18 +153,21 @@ export const register = asyncHandler(async (req, res) => {
     throw ApiError.conflict('An account with this email already exists.');
   }
 
-  // The seeded admin account never needs email verification.
+  // The seeded admin account never needs email verification. When no SMTP
+  // relay is configured we also auto-verify — a student project without mail
+  // credentials cannot deliver verification links anyway.
   const isAdminEmail =
     env.ADMIN_EMAIL &&
     payload.email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase();
+  const autoVerify = isAdminEmail || !env.MAIL_CONFIGURED;
 
   const user = await User.create({
     ...payload,
     role: 'student',
-    isEmailVerified: isAdminEmail || undefined,
+    isEmailVerified: autoVerify || undefined,
   });
 
-  if (isAdminEmail) {
+  if (autoVerify) {
     return issueAuthResponse(res, 201, user, {
       message: 'Account created.',
     });
@@ -216,10 +219,11 @@ export const login = asyncHandler(async (req, res) => {
   user.lastLoginAt = new Date();
   // The platform admin never needs email verification — flip the flag on
   // login so accounts seeded/registered before this rule still unblock.
+  // Same for every account when no SMTP relay is configured.
   if (
-    env.ADMIN_EMAIL &&
-    user.email === env.ADMIN_EMAIL.toLowerCase() &&
-    !user.isEmailVerified
+    !user.isEmailVerified &&
+    (!env.MAIL_CONFIGURED ||
+      (env.ADMIN_EMAIL && user.email === env.ADMIN_EMAIL.toLowerCase()))
   ) {
     user.isEmailVerified = true;
   }

@@ -43,6 +43,7 @@ import {
   forceDeleteCourse,
   getAllCoursesAdmin,
   getAllUsers,
+  getAdminAnalytics,
   getDashboardStats,
   getPendingCourses,
   getUserById,
@@ -74,6 +75,7 @@ const router = Router();
 router.use(protect, adminOnly, adminLimiter);
 
 router.get('/stats', getDashboardStats);
+router.get('/analytics', getAdminAnalytics);
 
 router.get('/users', validate(listUsersValidator), getAllUsers);
 router.get('/users/:id', validate(userIdParamValidator), getUserById);

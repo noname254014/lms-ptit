@@ -267,6 +267,19 @@ export default function AscLessonPage() {
               />
             </Suspense>
           </div>
+          {lesson.videoProvider === 'youtube' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-text-muted">
+              <span>Video không phát được do chủ sở hữu tắt nhúng?</span>
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-primary hover:underline"
+              >
+                Mở trên YouTube ↗
+              </a>
+            </div>
+          )}
         </Card>
       )}
 

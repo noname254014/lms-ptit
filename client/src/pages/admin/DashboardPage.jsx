@@ -50,6 +50,7 @@ import {
 } from '../../components/ui/index.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import {
+  getAnalytics,
   getPendingCourses,
   getStats,
   listUsers,
@@ -64,6 +65,26 @@ const compact = new Intl.NumberFormat('vi-VN', {
 });
 
 const number = new Intl.NumberFormat('vi-VN');
+
+const fmtHours = (seconds) => {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0g';
+  const h = seconds / 3600;
+  return h >= 1 ? `${h.toFixed(1)}g` : `${Math.round(seconds / 60)}p`;
+};
+
+const downloadJson = (filename, payload) => {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
 
 const STATUS_LEGEND = Object.freeze([
   { key: 'published', label: 'Đã xuất bản', color: 'var(--color-success)' },
@@ -477,16 +498,19 @@ export default function AdminDashboardPage() {
   useDocumentTitle('Bảng điều khiển quản trị');
 
   const [stats, setStats] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
   const [recentUsers, setRecentUsers] = useState([]);
   const [pendingCourses, setPendingCourses] = useState([]);
 
   const [loading, setLoading] = useState({
     stats: true,
+    analytics: true,
     users: true,
     pending: true,
   });
   const [errors, setErrors] = useState({
     stats: null,
+    analytics: null,
     users: null,
     pending: null,
   });
@@ -495,8 +519,9 @@ export default function AdminDashboardPage() {
     let cancelled = false;
 
     const load = async () => {
-      const [statsRes, usersRes, pendingRes] = await Promise.allSettled([
+      const [statsRes, analyticsRes, usersRes, pendingRes] = await Promise.allSettled([
         getStats(),
+        getAnalytics(),
         listUsers({ sort: 'newest', limit: 10 }),
         getPendingCourses({ limit: 10 }),
       ]);
@@ -513,6 +538,19 @@ export default function AdminDashboardPage() {
         }));
       }
       setLoading((p) => ({ ...p, stats: false }));
+
+      if (analyticsRes.status === 'fulfilled') {
+        setAnalytics(analyticsRes.value?.data ?? null);
+        setErrors((p) => ({ ...p, analytics: null }));
+      } else {
+        setErrors((p) => ({
+          ...p,
+          analytics:
+            analyticsRes.reason?.response?.data?.message ??
+            'Không thể tải dữ liệu phân tích.',
+        }));
+      }
+      setLoading((p) => ({ ...p, analytics: false }));
 
       if (usersRes.status === 'fulfilled') {
         setRecentUsers(usersRes.value?.data?.items ?? []);
@@ -641,6 +679,155 @@ export default function AdminDashboardPage() {
           <StatusDonutChart data={statusBreakdown} />
         </ChartCard>
       </div>
+
+      {/* Platform analytics ---------------------------------------------------- */}
+      {loading.analytics ? (
+        <Skeleton className="h-64 w-full rounded-2xl" />
+      ) : errors.analytics ? (
+        <ErrorPanel message={errors.analytics} />
+      ) : analytics ? (
+        <section className="rounded-2xl border border-border bg-bg p-6 shadow-xs">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-text">
+                Phân tích người dùng &amp; học viên
+              </h2>
+              <p className="text-sm text-text-muted">
+                Dữ liệu tính đến {new Date(analytics.generatedAt).toLocaleString('vi-VN')}
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Icon name="Download" size={16} />}
+              onClick={() =>
+                downloadJson(
+                  `lms-analytics-${new Date().toISOString().slice(0, 10)}.json`,
+                  analytics,
+                )
+              }
+            >
+              Tải JSON
+            </Button>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat
+              label="Người dùng mới (7 ngày)"
+              value={number.format(analytics.users?.newLast7Days ?? 0)}
+              icon={<Icon name="UserPlus" size={18} />}
+            />
+            <Stat
+              label="Người dùng mới (30 ngày)"
+              value={number.format(analytics.users?.newLast30Days ?? 0)}
+              icon={<Icon name="TrendingUp" size={18} />}
+            />
+            <Stat
+              label="Học viên ASC (identity)"
+              value={number.format(analytics.learners?.identitiesTotal ?? 0)}
+              icon={<Icon name="GraduationCap" size={18} />}
+            />
+            <Stat
+              label="Tổng thời gian học (ước tính)"
+              value={fmtHours(analytics.learning?.activeSecondsTotal ?? 0)}
+              icon={<Icon name="Clock" size={18} />}
+            />
+          </div>
+
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-text">
+                Người dùng theo vai trò
+              </h3>
+              <ul className="space-y-1 text-sm text-text-muted">
+                {Object.entries(analytics.users?.byRole ?? {}).map(([role, count]) => (
+                  <li key={role} className="flex justify-between">
+                    <span className="capitalize">{role}</span>
+                    <span className="tabular-nums">{number.format(count)}</span>
+                  </li>
+                ))}
+              </ul>
+              <h3 className="mb-2 mt-4 text-sm font-semibold text-text">
+                Lớp học theo trạng thái
+              </h3>
+              <ul className="space-y-1 text-sm text-text-muted">
+                {Object.entries(analytics.classrooms?.byStatus ?? {}).map(([st, count]) => (
+                  <li key={st} className="flex justify-between">
+                    <span className="capitalize">{st}</span>
+                    <span className="tabular-nums">{number.format(count)}</span>
+                  </li>
+                ))}
+              </ul>
+              <h3 className="mb-2 mt-4 text-sm font-semibold text-text">
+                Phiên quiz theo trạng thái
+              </h3>
+              <ul className="space-y-1 text-sm text-text-muted">
+                {Object.entries(analytics.quizzes?.byStatus ?? {}).map(([st, count]) => (
+                  <li key={st} className="flex justify-between">
+                    <span className="capitalize">{st}</span>
+                    <span className="tabular-nums">{number.format(count)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-text">
+                Lớp học hoạt động nhiều nhất
+              </h3>
+              {(analytics.topClassrooms ?? []).length === 0 ? (
+                <p className="text-sm text-text-muted">Chưa có dữ liệu học tập.</p>
+              ) : (
+                <ul className="space-y-1 text-sm">
+                  {analytics.topClassrooms.map((c) => (
+                    <li key={c.classroomId} className="flex items-center justify-between gap-2">
+                      <span className="truncate text-text-muted">
+                        {c.title ?? 'Lớp học'}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-text">
+                        {fmtHours(c.activeSeconds)} · {number.format(c.learners)} HV ·{' '}
+                        {number.format(c.sessions)} phiên
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <h3 className="mb-2 mt-4 text-sm font-semibold text-text">
+                Hoạt động 14 ngày qua
+              </h3>
+              {(analytics.dailyActivity ?? []).length === 0 ? (
+                <p className="text-sm text-text-muted">Chưa có dữ liệu tổng hợp ngày.</p>
+              ) : (
+                <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
+                  <table className="w-full text-xs">
+                    <thead className="sticky top-0 bg-bg-subtle text-left text-text-muted">
+                      <tr>
+                        <th className="px-2 py-1">Ngày</th>
+                        <th className="px-2 py-1 text-right">Phiên</th>
+                        <th className="px-2 py-1 text-right">Phút</th>
+                        <th className="px-2 py-1 text-right">HV</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...analytics.dailyActivity].reverse().map((d) => (
+                        <tr key={d.date} className="border-t border-border">
+                          <td className="px-2 py-1 text-text-muted">{d.date}</td>
+                          <td className="px-2 py-1 text-right tabular-nums">{d.sessions}</td>
+                          <td className="px-2 py-1 text-right tabular-nums">
+                            {Math.round((d.activeSeconds ?? 0) / 60)}
+                          </td>
+                          <td className="px-2 py-1 text-right tabular-nums">{d.learners}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Recent activity ----------------------------------------------------- */}
       <div className="grid gap-5 lg:grid-cols-2">

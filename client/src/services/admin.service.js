@@ -23,6 +23,11 @@ export const getStats = async () => {
   return data;
 };
 
+export const getAnalytics = async () => {
+  const { data } = await api.get('/admin/analytics');
+  return data;
+};
+
 export const listUsers = async ({
   search,
   role,
@@ -104,6 +109,7 @@ export const forceDeleteCourse = async (id) => {
 
 export default {
   getStats,
+  getAnalytics,
   listUsers,
   getUserById,
   updateUserRole,
