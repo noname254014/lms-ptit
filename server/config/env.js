@@ -126,7 +126,11 @@ const SMTP_PORT = parseInteger('SMTP_PORT', process.env.SMTP_PORT, 587, { min: 1
 const SMTP_SECURE = parseBool(process.env.SMTP_SECURE, false);
 const SMTP_USER = optionalVar(process.env.SMTP_USER);
 const SMTP_PASS = optionalVar(process.env.SMTP_PASS);
-const MAIL_FROM = optionalVar(process.env.MAIL_FROM, 'LMS Platform <no-reply@example.com>');
+// Default the From address to the authenticated SMTP user — providers like
+// Gmail rewrite/reject mail whose From doesn't match the login account.
+const MAIL_FROM =
+  optionalVar(process.env.MAIL_FROM) ||
+  (SMTP_USER ? `Lumen LMS <${SMTP_USER}>` : 'Lumen LMS <no-reply@localhost>');
 const MAIL_CONFIGURED = Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
 
 // --- Redis (optional rate-limit + cache backend) ---

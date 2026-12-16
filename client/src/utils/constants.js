@@ -72,6 +72,7 @@ export const COURSE_LEVELS = Object.freeze([
  * and discourages typos that would fragment the catalog.
  */
 export const COURSE_LANGUAGES = Object.freeze([
+  { value: 'vi', label: 'Tiếng Việt' },
   { value: 'en', label: 'English' },
   { value: 'tr', label: 'Türkçe' },
   { value: 'es', label: 'Español' },

@@ -78,6 +78,10 @@ const seedAdmin = async () => {
       existing.isActive = true;
       dirty = true;
     }
+    if (!existing.isEmailVerified) {
+      existing.isEmailVerified = true;
+      dirty = true;
+    }
     if (dirty) {
       await existing.save();
       log(`Promoted existing user "${email}" to admin.`);
@@ -93,6 +97,7 @@ const seedAdmin = async () => {
     password: env.ADMIN_PASSWORD,
     role: 'admin',
     isActive: true,
+    isEmailVerified: true,
   });
   log(`Created admin user "${email}".`);
   return created;

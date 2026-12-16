@@ -247,7 +247,14 @@ export function YouTubeImportModal({ open, courseId, sections, onClose, onImport
               </div>
             </div>
 
-            <FormField label="Chương đích">
+            <FormField
+              label="Chương đích"
+              helper={
+                sections.length === 0
+                  ? 'Khóa học chưa có chương nào — hãy tạo chương trước khi nhập.'
+                  : undefined
+              }
+            >
               {(props) => (
                 <Select
                   {...props}
@@ -257,6 +264,7 @@ export function YouTubeImportModal({ open, courseId, sections, onClose, onImport
                     value: section._id,
                     label: section.title,
                   }))}
+                  disabled={sections.length === 0}
                 />
               )}
             </FormField>

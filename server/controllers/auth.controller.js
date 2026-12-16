@@ -153,7 +153,22 @@ export const register = asyncHandler(async (req, res) => {
     throw ApiError.conflict('An account with this email already exists.');
   }
 
-  const user = await User.create({ ...payload, role: 'student' });
+  // The seeded admin account never needs email verification.
+  const isAdminEmail =
+    env.ADMIN_EMAIL &&
+    payload.email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase();
+
+  const user = await User.create({
+    ...payload,
+    role: 'student',
+    isEmailVerified: isAdminEmail || undefined,
+  });
+
+  if (isAdminEmail) {
+    return issueAuthResponse(res, 201, user, {
+      message: 'Account created.',
+    });
+  }
 
   // Generate verification token AFTER create() so the pre-save bcrypt
   // hook only runs once on the password.
@@ -199,6 +214,15 @@ export const login = asyncHandler(async (req, res) => {
 
   user.resetLoginAttempts();
   user.lastLoginAt = new Date();
+  // The platform admin never needs email verification — flip the flag on
+  // login so accounts seeded/registered before this rule still unblock.
+  if (
+    env.ADMIN_EMAIL &&
+    user.email === env.ADMIN_EMAIL.toLowerCase() &&
+    !user.isEmailVerified
+  ) {
+    user.isEmailVerified = true;
+  }
   await user.save({ validateBeforeSave: false });
 
   return issueAuthResponse(res, 200, user);
